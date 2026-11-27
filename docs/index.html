@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clearline — Reactive Cross-Chain Withdrawal Queue Telemetry</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23141413'/%3E%3Cpath d='M3 5h7M6 11h7M9 3l3 2-3 2M7 9l-3 2 3 2' fill='none' stroke='%23FAF9F6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-elevated: #F2F0EA;
+      --ink: #141413;
+      --ink-muted: #57534E;
+      --border: rgba(20, 20, 19, 0.11);
+      --border-strong: rgba(20, 20, 19, 0.22);
+      --cobalt: #1D4ED8;
+      --vermilion: #C2410C;
+      --emerald: #047857;
+      --radius-outer: 12px;
+      --radius-inner: 6px;
+      --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.04), 0 10px 28px -10px rgba(20, 20, 19, 0.06);
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      background: rgba(250, 249, 246, 0.9);
+      backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+
+    .brand-mark {
+      inline-size: 24px;
+      block-size: 24px;
+      display: inline-grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--surface);
+      border-radius: 5px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-inner);
+    }
+
+    .nav-link:hover, .nav-link:focus-visible {
+      color: var(--ink);
+      background: var(--surface-elevated);
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-inner);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-elevated);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #292927;
+    }
+
+    .btn-cobalt {
+      background: var(--cobalt);
+      color: #FFFFFF;
+      border-color: var(--cobalt);
+    }
+
+    .btn-cobalt:hover {
+      background: #1E40AF;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      padding: 36px 24px 64px;
+    }
+
+    /* Hero split */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 28px;
+      align-items: end;
+      padding-block-end: 28px;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--vermilion);
+      margin: 0 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2.5rem, 5vw, 4.1rem);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      margin: 0 0 14px;
+    }
+
+    .hero-lead {
+      margin: 0;
+      max-inline-size: 62ch;
+      color: var(--ink-muted);
+      font-size: 1.02rem;
+      line-height: 1.6;
+      text-wrap: pretty;
+    }
+
+    .hero-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-outer);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      padding-block-end: 12px;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .status-live {
+      color: var(--emerald);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      inline-size: 7px;
+      block-size: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding-block-start: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      display: block;
+      margin-block-end: 4px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-sans);
+      font-variant-numeric: lining-nums tabular-nums;
+      font-weight: 700;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-block-start: 4px;
+      display: block;
+    }
+
+    /* Architecture Strip */
+    .section {
+      padding-block-start: 32px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin-block-end: 14px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .section-note {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-outer);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .span-5 { grid-column: span 5; }
+    .span-7 { grid-column: span 7; }
+    .span-4 { grid-column: span 4; }
+    .span-12 { grid-column: span 12; }
+
+    .chain-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-block-end: 14px;
+    }
+
+    .chain-name {
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chain-id {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .stat-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-block: 6px;
+      border-block-end: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .stat-row:last-child {
+      border-block-end: none;
+    }
+
+    .stat-row dt {
+      color: var(--ink-muted);
+    }
+
+    .stat-row dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .addr-strip {
+      margin-block-start: 14px;
+      padding: 10px 12px;
+      background: var(--surface-elevated);
+      border-radius: var(--radius-inner);
+      display: grid;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .addr-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .addr-line a {
+      color: var(--cobalt);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-inline-size: 26ch;
+    }
+
+    .addr-line a:hover {
+      text-decoration: underline;
+    }
+
+    /* Pipeline Schematic */
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-block-start: 12px;
+    }
+
+    .flow-box {
+      padding: 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inner);
+    }
+
+    .flow-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cobalt);
+      margin-block-end: 6px;
+    }
+
+    .flow-box.reactive .flow-tag { color: var(--vermilion); }
+    .flow-box.settled .flow-tag { color: var(--emerald); }
+
+    .flow-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 0 0 4px;
+    }
+
+    .flow-copy {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    /* Responsive Telemetry Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(460px, 75vh);
+      container-type: inline-size;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-outer);
+      box-shadow: var(--shadow-card);
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.86rem;
+    }
+
+    caption {
+      text-align: left;
+      padding: 14px 18px 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--surface);
+    }
+
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-elevated);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 10px 14px;
+      border-block-start: 1px solid var(--border);
+      border-block-end: 1px solid var(--border);
+    }
+
+    th.num, td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 14px;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-block-end: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-block-end: none;
+    }
+
+    .tx-link {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cobalt);
+      text-decoration: none;
+    }
+
+    .tx-link:hover {
+      text-decoration: underline;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .pill-cross {
+      color: var(--vermilion);
+      border-color: rgba(194, 65, 12, 0.25);
+      background: rgba(194, 65, 12, 0.06);
+    }
+
+    .pill-same {
+      color: var(--emerald);
+      border-color: rgba(4, 120, 87, 0.25);
+      background: rgba(4, 120, 87, 0.06);
+    }
+
+    /* Native Modal Dialog with Top-Layer Animation & Scroll Containment */
+    dialog {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-outer);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0;
+      max-inline-size: min(560px, calc(100vw - 32px));
+      inline-size: 100%;
+      box-shadow: 0 24px 64px -16px rgba(20, 20, 19, 0.24);
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog {
+        transform: scale(0.96);
+      }
+    }
+
+    dialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        transform: scale(1);
+        @starting-style {
+          transform: scale(0.96);
+        }
+      }
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(20, 20, 19, 0);
+      overflow: hidden;
+      overscroll-behavior: contain;
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgba(20, 20, 19, 0.45);
+      @starting-style {
+        background-color: rgba(20, 20, 19, 0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog, dialog::backdrop {
+        transition-duration: 0.1s;
+      }
+    }
+
+    .dialog-inner {
+      padding: 22px 24px;
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-block-end: 12px;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .dialog-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .dialog-body {
+      padding-block: 16px;
+      display: grid;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inner);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-block-start: 12px;
+      border-block-start: 1px solid var(--border);
+    }
+
+    @container (width < 600px) {
+      table, caption, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      caption {
+        inline-size: 100%;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        margin: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-inner);
+        padding: 10px 12px;
+      }
+
+      tbody th {
+        position: static;
+        background: var(--surface-elevated);
+        border-block-end: 1px solid var(--border);
+        border-radius: 4px;
+        margin-block-end: 8px;
+      }
+
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 5px 4px;
+        text-align: right;
+      }
+
+      tbody td::before {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--ink-muted);
+        text-align: left;
+      }
+
+      td:nth-child(2)::before { content: var(--label-2) ": "; }
+      td:nth-child(3)::before { content: var(--label-3) ": "; }
+      td:nth-child(4)::before { content: var(--label-4) ": "; }
+      td:nth-child(5)::before { content: var(--label-5) ": "; }
+      td:nth-child(6)::before { content: var(--label-6) ": "; }
+      td:nth-child(7)::before { content: var(--label-7) ": "; }
+    }
+
+    .footer {
+      margin-block-start: 48px;
+      padding-block-start: 20px;
+      border-block-start: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .span-5, .span-7, .span-4 {
+        grid-column: span 12;
+      }
+      .flow-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .shell {
+        padding: 24px 16px 48px;
+      }
+      .topbar-inner {
+        padding: 10px 16px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .table-wrapper {
+        max-block-size: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path d="M2 5h8M6 11h8M10 2l4 3-4 3M6 8l-4 3 4 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Clearline</span>
+      </a>
+      <nav class="nav-actions" aria-label="Primary">
+        <a class="nav-link" href="#telemetry">Latency Loops</a>
+        <a class="nav-link" href="#vaults">Vault State</a>
+        <a class="nav-link" href="https://github.com/keenfolk1-lgtm/clearline" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="btn" id="refreshBtn">Refresh RPC</button>
+        <button type="button" class="btn btn-cobalt" command="show-modal" commandfor="inspectDialog" id="openDialogBtn">
+          Interact / CLI
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="hero" aria-labelledby="heroHeading">
+      <div>
+        <p class="kicker">Reactive Omni v2 &middot; Base 200ms &middot; Unichain 1s</p>
+        <h1 class="hero-title" id="heroHeading">Zero-keeper FIFO withdrawal clearing in real time.</h1>
+        <p class="hero-lead">
+          Clearline eliminates borrower-repayment clearing lag and manual off-chain bots. When liquidity returns on Base Sepolia or surplus enters Unichain Sepolia, Reactive Lasna emits an event-driven callback through an isolated gas receiver to unwind pending withdrawal tickets on arrival.
+        </p>
+      </div>
+
+      <aside class="hero-panel" aria-label="Measured End-to-End Summary">
+        <div class="hero-panel-head">
+          <span class="status-live" id="rpcStatus">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Connecting Live RPCs</span>
+          </span>
+          <span id="lastSynced">UTC &mdash;</span>
+        </div>
+        <div class="kpi-grid">
+          <div>
+            <span class="kpi-label">Same-Chain Median</span>
+            <span class="kpi-value" id="kpiSameMedian">&mdash;</span>
+            <span class="kpi-sub">Base 200ms T0&rarr;T2</span>
+          </div>
+          <div>
+            <span class="kpi-label">Cross-Chain Loop</span>
+            <span class="kpi-value" id="kpiCrossLatency">&mdash;</span>
+            <span class="kpi-sub">Unichain &rarr; Base</span>
+          </div>
+          <div>
+            <span class="kpi-label">Vault Solvency</span>
+            <span class="kpi-value" id="kpiSolvency">Isolated</span>
+            <span class="kpi-sub">Separate Payer Proxy</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" aria-label="Pipeline Mechanics">
+      <div class="panel span-12">
+        <div class="section-head">
+          <h2 class="section-title">Reactive Event-to-Callback Pipeline</h2>
+          <span class="section-note">4 exact topic0 filters &middot; 0x8888...8888 Omni System &middot; O(1) linked queue</span>
+        </div>
+        <div class="flow-steps">
+          <div class="flow-box">
+            <div class="flow-tag">01 / Origin Event (T0)</div>
+            <h3 class="flow-title">Vault Repayment or Deposit</h3>
+            <p class="flow-copy">ClearlineVault emits <code>LiquidityRestored</code> with origin <code>block.timestamp</code>, queue depth, and head amount.</p>
+          </div>
+          <div class="flow-box reactive">
+            <div class="flow-tag">02 / Reactive Lasna (T1)</div>
+            <h3 class="flow-title">Order-Safe Evaluation</h3>
+            <p class="flow-copy">ClearlineReactor checks <code>(block &lt;&lt; 64) | logIndex</code> ordering, decides same-chain vs peer standby rebalance, and invokes <code>requestCallbackV_1_0</code>.</p>
+          </div>
+          <div class="flow-box settled">
+            <div class="flow-tag">03 / Isolated Callback (T2)</div>
+            <h3 class="flow-title">Autonomous FIFO Payout</h3>
+            <p class="flow-copy">ClearlineCallbackReceiver authenticates the proxy &amp; reactor without touching LP principal, clearing up to 10 tickets and emitting measured <code>latencySeconds</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="vaults" aria-labelledby="vaultsHeading">
+      <div class="section-head">
+        <h2 class="section-title" id="vaultsHeading">Live On-Chain Contract State</h2>
+        <span class="section-note" id="reactorAddressNote">ClearlineReactor: &mdash;</span>
+      </div>
+      <div class="bento">
+        <article class="panel span-4">
+          <div class="chain-head">
+            <span class="chain-name">Base Sepolia Vault</span>
+            <span class="chain-id">Chain 84532</span>
+          </div>
+          <dl class="stat-list">
+            <div class="stat-row"><dt>Queue Depth / Head</dt><dd id="baseQueue">&mdash;</dd></div>
+            <div class="stat-row"><dt>Available Liquidity</dt><dd id="baseAvail">&mdash;</dd></div>
+            <div class="stat-row"><dt>Total Borrowed</dt><dd id="baseBorrowed">&mdash;</dd></div>
+            <div class="stat-row"><dt>Standby Buffer / Deployed</dt><dd id="baseStandby">&mdash;</dd></div>
+            <div class="stat-row"><dt>Last Callback Latency</dt><dd id="baseLatency">&mdash;</dd></div>
+          </dl>
+          <div class="addr-strip">
+            <div class="addr-line"><span>Vault</span><a id="baseVaultLink" href="#" target="_blank" rel="noopener">&mdash;</a></div>
+            <div class="addr-line"><span>Receiver</span><a id="baseReceiverLink" href="#" target="_blank" rel="noopener">&mdash;</a></div>
+          </div>
+        </article>
+
+        <article class="panel span-4">
+          <div class="chain-head">
+            <span class="chain-name">Unichain Sepolia Vault</span>
+            <span class="chain-id">Chain 1301</span>
+          </div>
+          <dl class="stat-list">
+            <div class="stat-row"><dt>Queue Depth / Head</dt><dd id="uniQueue">&mdash;</dd></div>
+            <div class="stat-row"><dt>Available Liquidity</dt><dd id="uniAvail">&mdash;</dd></div>
+            <div class="stat-row"><dt>Total Borrowed</dt><dd id="uniBorrowed">&mdash;</dd></div>
+            <div class="stat-row"><dt>Standby Buffer / Deployed</dt><dd id="uniStandby">&mdash;</dd></div>
+            <div class="stat-row"><dt>Last Callback Latency</dt><dd id="uniLatency">&mdash;</dd></div>
+          </dl>
+          <div class="addr-strip">
+            <div class="addr-line"><span>Vault</span><a id="uniVaultLink" href="#" target="_blank" rel="noopener">&mdash;</a></div>
+            <div class="addr-line"><span>Receiver</span><a id="uniReceiverLink" href="#" target="_blank" rel="noopener">&mdash;</a></div>
+          </div>
+        </article>
+
+        <article class="panel span-4">
+          <div class="chain-head">
+            <span class="chain-name">Reactive Lasna Reactor</span>
+            <span class="chain-id">Chain 5318007</span>
+          </div>
+          <dl class="stat-list">
+            <div class="stat-row"><dt>Tracked Queue (84532)</dt><dd id="lasnaBaseQ">&mdash;</dd></div>
+            <div class="stat-row"><dt>Tracked Queue (1301)</dt><dd id="lasnaUniQ">&mdash;</dd></div>
+            <div class="stat-row"><dt>Peer Link (1301 &rarr; Base)</dt><dd id="lasnaPeer">&mdash;</dd></div>
+            <div class="stat-row"><dt>SYSTEM Reserves</dt><dd id="lasnaReserves">&mdash;</dd></div>
+            <div class="stat-row"><dt>SYSTEM Debt</dt><dd id="lasnaDebt">&mdash;</dd></div>
+          </dl>
+          <div class="addr-strip">
+            <div class="addr-line"><span>Reactor</span><a id="lasnaReactorLink" href="#" target="_blank" rel="noopener">&mdash;</a></div>
+            <div class="addr-line"><span>System</span><a href="https://lasna.reactscan.net/address/0x8888888888888888888888888888888888888888" target="_blank" rel="noopener">0x8888...8888</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="telemetry" aria-labelledby="telemetryTableCaption">
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="telemetryTableCaption">
+        <table style="--label-2:'Route'; --label-3:'Amount'; --label-4:'Origin Tx (T0)'; --label-5:'Lasna React (T1)'; --label-6:'Callback Tx (T2)'; --label-7:'On-Chain Delta';">
+          <caption id="telemetryTableCaption">Verified Live Reactive Settlement &amp; Cross-Chain Rebalance Runs</caption>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Route</th>
+              <th class="num">Amount</th>
+              <th>Origin Tx (T0)</th>
+              <th>Lasna React (T1)</th>
+              <th>Callback Tx (T2)</th>
+              <th class="num">On-Chain Delta</th>
+            </tr>
+          </thead>
+          <tbody id="runsTableBody">
+            <tr>
+              <th scope="row">Loading</th>
+              <td colspan="6">Fetching verified deployment and latency records...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Clearline &middot; Built for Reactive Omni Buildathon (Every Second Counts)</span>
+      <span>Solidity 0.8.29 &middot; Base Sepolia &middot; Unichain Sepolia &middot; Reactive Lasna</span>
+    </footer>
+  </main>
+
+  <dialog id="inspectDialog" closedby="any" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h1 class="dialog-title" id="dialogTitle">Interact With Live Clearline Contracts</h1>
+        <button type="button" class="btn" id="closeDialogBtn" aria-label="Close dialog">Close</button>
+      </div>
+      <div class="dialog-body">
+        <p style="margin:0; color:var(--ink-muted);">
+          Inspect state, verify tests locally, or trigger a new reactive settlement loop directly against the deployed Base Sepolia, Unichain Sepolia, and Reactive Lasna addresses.
+        </p>
+        <pre class="code-block" id="cliSnippet">git clone https://github.com/keenfolk1-lgtm/clearline.git
+cd clearline
+npm install
+npx hardhat test</pre>
+        <div class="addr-strip" style="margin:0;">
+          <div class="addr-line"><span>Base Sepolia Callback Proxy</span><code>0x476F44b11F5C942c58f4c8E3d0300E5710743585</code></div>
+          <div class="addr-line"><span>Unichain Sepolia Callback Proxy</span><code>0x775c9B990ADe401060B78D0e98684eEf8d2466C1</code></div>
+          <div class="addr-line"><span>Reactive Omni System Contract</span><code>0x8888888888888888888888888888888888888888</code></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="copyCliBtn" autofocus>Copy Commands</button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" value="done">Done</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const RPCS = {
+      base: "https://sepolia.base.org",
+      uni: "https://sepolia.unichain.org",
+      lasna: "https://lasna-rpc.rnk.dev/",
+    };
+
+    const EXPLORERS = {
+      84532: "https://sepolia.basescan.org",
+      1301: "https://sepolia.uniscan.xyz",
+      5318007: "https://lasna.reactscan.net",
+    };
+
+    const SEL = {
+      getVaultSnapshot: "0x2a755041",
+      trackedQueueCount: "0xf1ce605b",
+      peerChain: "0x9bf88942",
+      reserves: "0xd66bd524",
+      debt: "0x9b6c56ec",
+    };
+
+    function shortHex(h) {
+      if (!h || h.length < 14) return h || "\u2014";
+      return `${h.slice(0, 8)}...${h.slice(-6)}`;
+    }
+
+    function encodeUint256Arg(n) {
+      return BigInt(n).toString(16).padStart(64, "0");
+    }
+
+    function encodeAddrArg(addr) {
+      return addr.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    }
+
+    function formatEthWei(wei) {
+      const val = Number(wei) / 1e18;
+      return `${val.toFixed(4)} ETH`;
+    }
+
+    function formatReactWei(wei) {
+      const val = Number(wei) / 1e18;
+      return `${val.toFixed(3)} lREACT`;
+    }
+
+    async function ethCall(rpc, to, data) {
+      const res = await fetch(rpc, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
+      });
+      const json = await res.json();
+      if (json.error || !json.result || json.result === "0x") {
+        throw new Error(json.error?.message || "Empty eth_call result");
+      }
+      return json.result;
+    }
+
+    function readWords(hex) {
+      const clean = hex.replace(/^0x/, "");
+      const words = [];
+      for (let i = 0; i < clean.length; i += 64) {
+        words.push(BigInt("0x" + clean.slice(i, i + 64)));
+      }
+      return words;
+    }
+
+    function setLink(elId, url, label) {
+      const el = document.getElementById(elId);
+      el.href = url;
+      el.textContent = label;
+    }
+
+    function renderRuns(manifest) {
+      const tbody = document.getElementById("runsTableBody");
+      const rows = [];
+      const sameRuns = manifest.loops?.sameChainRuns || [];
+      for (const r of sameRuns) {
+        rows.push({
+          title: `Same-Chain #${r.cycle}`,
+          route: "Base 84532 \u2192 Base 84532",
+          pillClass: "pill-same",
+          amount: `${r.amountEth} ETH`,
+          originUrl: `${EXPLORERS[84532]}/tx/${r.originTxHash}`,
+          originHash: r.originTxHash,
+          lasnaUrl: r.lasnaTxHash ? `${EXPLORERS[5318007]}/tx/${r.lasnaTxHash}` : null,
+          lasnaHash: r.lasnaTxHash,
+          cbUrl: `${EXPLORERS[84532]}/tx/${r.callbackTxHash}`,
+          cbHash: r.callbackTxHash,
+          delta: `${r.onChainLatencySeconds}s`,
+        });
+      }
+      const cross = manifest.loops?.crossChainRun;
+      if (cross) {
+        rows.push({
+          title: "Cross-Chain Standby",
+          route: "Unichain 1301 \u2192 Base 84532",
+          pillClass: "pill-cross",
+          amount: `${cross.activatedAmountEth} ETH`,
+          originUrl: `${EXPLORERS[1301]}/tx/${cross.originTxHash}`,
+          originHash: cross.originTxHash,
+          lasnaUrl: cross.lasnaTxHash ? `${EXPLORERS[5318007]}/tx/${cross.lasnaTxHash}` : null,
+          lasnaHash: cross.lasnaTxHash,
+          cbUrl: `${EXPLORERS[84532]}/tx/${cross.callbackTxHash}`,
+          cbHash: cross.callbackTxHash,
+          delta: `${cross.onChainLatencySeconds}s`,
+        });
+      }
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><th scope="row">Pending</th><td colspan="6">Live loop telemetry not populated yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((row) => `
+        <tr>
+          <th scope="row">${row.title}</th>
+          <td><span class="pill-badge ${row.pillClass}">${row.route}</span></td>
+          <td class="num">${row.amount}</td>
+          <td><a class="tx-link" href="${row.originUrl}" target="_blank" rel="noopener">${shortHex(row.originHash)}</a></td>
+          <td>${row.lasnaUrl ? `<a class="tx-link" href="${row.lasnaUrl}" target="_blank" rel="noopener">${shortHex(row.lasnaHash)}</a>` : "Indexed"}</td>
+          <td><a class="tx-link" href="${row.cbUrl}" target="_blank" rel="noopener">${shortHex(row.cbHash)}</a></td>
+          <td class="num"><strong>${row.delta}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadManifestAndRefresh() {
+      const statusEl = document.getElementById("rpcStatus");
+      let manifest = null;
+      try {
+        const res = await fetch("./deployments.json", { cache: "no-store" });
+        if (res.ok) manifest = await res.json();
+      } catch (err) {
+        statusEl.innerHTML = `<span class="status-dot"></span><span>Manifest Error: ${err.message}</span>`;
+        return;
+      }
+
+      if (!manifest) {
+        statusEl.innerHTML = '<span class="status-dot"></span><span>Awaiting Deployment Manifest</span>';
+        return;
+      }
+
+      const summary = manifest.loops?.summary;
+      if (summary) {
+        document.getElementById("kpiSameMedian").textContent = `${summary.sameChainMedianSec}s`;
+        document.getElementById("kpiCrossLatency").textContent = `${summary.crossChainSec}s`;
+      }
+
+      document.getElementById("reactorAddressNote").textContent = `ClearlineReactor: ${manifest.lasna.reactor}`;
+      setLink("baseVaultLink", `${EXPLORERS[84532]}/address/${manifest.baseSepolia.vault}`, shortHex(manifest.baseSepolia.vault));
+      setLink("baseReceiverLink", `${EXPLORERS[84532]}/address/${manifest.baseSepolia.receiver}`, shortHex(manifest.baseSepolia.receiver));
+      setLink("uniVaultLink", `${EXPLORERS[1301]}/address/${manifest.unichainSepolia.vault}`, shortHex(manifest.unichainSepolia.vault));
+      setLink("uniReceiverLink", `${EXPLORERS[1301]}/address/${manifest.unichainSepolia.receiver}`, shortHex(manifest.unichainSepolia.receiver));
+      setLink("lasnaReactorLink", `${EXPLORERS[5318007]}/address/${manifest.lasna.reactor}`, shortHex(manifest.lasna.reactor));
+
+      renderRuns(manifest);
+
+      try {
+        const [baseSnapHex, uniSnapHex, lasnaQBaseHex, lasnaQUniHex, peerHex, resHex, debtHex] = await Promise.all([
+          ethCall(RPCS.base, manifest.baseSepolia.vault, SEL.getVaultSnapshot),
+          ethCall(RPCS.uni, manifest.unichainSepolia.vault, SEL.getVaultSnapshot),
+          ethCall(RPCS.lasna, manifest.lasna.reactor, SEL.trackedQueueCount + encodeUint256Arg(84532)),
+          ethCall(RPCS.lasna, manifest.lasna.reactor, SEL.trackedQueueCount + encodeUint256Arg(1301)),
+          ethCall(RPCS.lasna, manifest.lasna.reactor, SEL.peerChain + encodeUint256Arg(1301)),
+          ethCall(RPCS.lasna, manifest.lasna.systemContract, SEL.reserves + encodeAddrArg(manifest.lasna.reactor)),
+          ethCall(RPCS.lasna, manifest.lasna.systemContract, SEL.debt + encodeAddrArg(manifest.lasna.reactor)),
+        ]);
+
+        const b = readWords(baseSnapHex);
+        document.getElementById("baseQueue").textContent = `${b[2]} tickets (${formatEthWei(b[3])})`;
+        document.getElementById("baseAvail").textContent = formatEthWei(b[4]);
+        document.getElementById("baseBorrowed").textContent = formatEthWei(b[5]);
+        document.getElementById("baseStandby").textContent = `${formatEthWei(b[6])} / ${formatEthWei(b[7])}`;
+        document.getElementById("baseLatency").textContent = `${b[10]}s`;
+
+        const u = readWords(uniSnapHex);
+        document.getElementById("uniQueue").textContent = `${u[2]} tickets (${formatEthWei(u[3])})`;
+        document.getElementById("uniAvail").textContent = formatEthWei(u[4]);
+        document.getElementById("uniBorrowed").textContent = formatEthWei(u[5]);
+        document.getElementById("uniStandby").textContent = `${formatEthWei(u[6])} / ${formatEthWei(u[7])}`;
+        document.getElementById("uniLatency").textContent = `${u[10]}s`;
+
+        document.getElementById("lasnaBaseQ").textContent = `${readWords(lasnaQBaseHex)[0]} pending`;
+        document.getElementById("lasnaUniQ").textContent = `${readWords(lasnaQUniHex)[0]} pending`;
+        document.getElementById("lasnaPeer").textContent = `Chain ${readWords(peerHex)[0]}`;
+        document.getElementById("lasnaReserves").textContent = formatReactWei(readWords(resHex)[0]);
+        document.getElementById("lasnaDebt").textContent = formatReactWei(readWords(debtHex)[0]);
+
+        statusEl.innerHTML = '<span class="status-dot"></span><span>Live 3-Chain RPC</span>';
+        document.getElementById("lastSynced").textContent = `UTC ${new Date().toISOString().slice(11, 19)}`;
+      } catch (err) {
+        statusEl.innerHTML = '<span class="status-dot"></span><span>Snapshot Fallback</span>';
+      }
+    }
+
+    // Top-layer dialog progressive enhancements & exit animation fallback
+    const dialog = document.getElementById("inspectDialog");
+    const openBtn = document.getElementById("openDialogBtn");
+    const closeBtn = document.getElementById("closeDialogBtn");
+
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) return false;
+      const probe = document.createElement("div");
+      probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = "none";
+      supportsDisplayTransition = getComputedStyle(probe).display === "block";
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay();
+    }
+
+    async function closeDialogAnimated() {
+      if (!dialog.open) return;
+      if (!supportsTopLayerExit()) {
+        dialog.setAttribute("data-closing", "");
+        const anims = dialog.getAnimations({ subtree: true });
+        if (anims.length > 0) {
+          await Promise.race([
+            Promise.allSettled(anims.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 800)),
+          ]);
+        }
+        dialog.removeAttribute("data-closing");
+      }
+      dialog.close();
+    }
+
+    if (!("commandForElement" in HTMLButtonElement.prototype)) {
+      openBtn.addEventListener("click", () => dialog.showModal());
+    }
+    closeBtn.addEventListener("click", () => closeDialogAnimated());
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeDialogAnimated();
+    });
+
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
+      dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e)) closeDialogAnimated(); });
+    }
+
+    document.getElementById("copyCliBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      await navigator.clipboard.writeText(document.getElementById("cliSnippet").textContent);
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy Commands"; }, 1400);
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadManifestAndRefresh);
+    loadManifestAndRefresh();
+  </script>
+</body>
+</html>

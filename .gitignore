@@ -1,0 +1,12 @@
+node_modules/
+cache/
+artifacts/
+typechain-types/
+.env
+.env.*
+.verify/
+video/
+video-src/
+demo/frames/
+coverage/
+*.log
